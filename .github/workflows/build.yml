@@ -33,7 +33,7 @@ jobs:
           javac -d build/filter-tests src/main/java/app/projectfilefilter/FilterSnapshot.java tests/FilterSnapshotTest.java
           java -cp build/filter-tests app.projectfilefilter.FilterSnapshotTest
       - name: Build plugin
-        run: gradle --no-daemon buildPlugin -PideVersion=2026.1.4
+        run: gradle --no-daemon buildPlugin -PideVersion=2024.2
       - name: Package release assets
         id: package
         shell: bash
@@ -48,6 +48,7 @@ jobs:
           [[ ${#files[@]} -eq 1 ]]
           mkdir -p release-assets
           cp "${files[0]}" "release-assets/Project-File-Filter-$version.zip"
+          python3 tests/validate_distribution.py "release-assets/Project-File-Filter-$version.zip" "$version"
           (cd release-assets && sha256sum "Project-File-Filter-$version.zip" > SHA256SUMS.txt)
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
@@ -56,9 +57,55 @@ jobs:
           path: release-assets/
           if-no-files-found: error
 
+  verify:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        ide: ['2024.2', '2024.3', '2025.1', '2025.2', '2025.3', '2026.1.4', '2026.2', '2026.3.0.1']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Project-File-Filter-${{ needs.build.outputs.version }}
+          path: release-assets
+      - name: Verify original distribution against PhpStorm ${{ matrix.ide }}
+        env:
+          IDE_VERSION: ${{ matrix.ide }}
+          PLUGIN_VERSION: ${{ needs.build.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd release-assets && sha256sum -c SHA256SUMS.txt)
+          archive="$PWD/release-assets/Project-File-Filter-$PLUGIN_VERSION.zip"
+          python3 tests/validate_distribution.py "$archive" "$PLUGIN_VERSION"
+          gradle --no-daemon verifyPlugin -x buildPlugin \
+            "-PideVersion=$IDE_VERSION" "-PverificationArchive=$archive"
+          # A skipped verifier must not count as a passing compatibility check.
+          test -n "$(find build/reports/pluginVerifier -type f -print -quit)"
+      - name: Upload verifier reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verifier-PhpStorm-${{ matrix.ide }}
+          path: build/reports/pluginVerifier/
+          if-no-files-found: warn
+
   release:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-    needs: build
+    needs: [build, verify]
     runs-on: ubuntu-latest
     concurrency:
       group: publish-${{ needs.build.outputs.version }}

@@ -3,7 +3,7 @@
     <name>Project File Filter</name>
     <version>1.0.0</version>
     <vendor>Project File Filter</vendor>
-    <idea-version since-build="261" until-build="261.*"/>
+    <idea-version since-build="242"/>
     <description><![CDATA[
         <p>Live filename filtering directly inside the native Project tool window.</p>
         <p>Type a partial filename to hide unrelated files and directories. Clear the filter with Escape or the clear button.</p>

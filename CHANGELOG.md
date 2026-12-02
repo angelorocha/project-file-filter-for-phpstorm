@@ -10,5 +10,6 @@ All notable changes will be documented here. Versions follow Semantic Versioning
 - Directory hierarchy preservation, match counter, and automatic expansion for small result sets.
 - Clear button and Escape shortcut; restoration of the unfiltered tree.
 - Background searches and refreshes when files or project roots change.
-- Initial PhpStorm 2026.1 compatibility target.
+- PhpStorm 2024.2 minimum target, with no fixed upper build limit.
+- Compatibility verification across eight PhpStorm releases before automatic publication.
 - GitHub Actions build and release packaging.

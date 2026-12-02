@@ -1,6 +1,6 @@
 # Project File Filter for PhpStorm
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue) ![PhpStorm](https://img.shields.io/badge/PhpStorm-2026.1-blueviolet) ![Java](https://img.shields.io/badge/Java-21-orange) ![License](https://img.shields.io/badge/license-MIT-green)
+![Version](https://img.shields.io/badge/version-1.0.0-blue) ![PhpStorm](https://img.shields.io/badge/PhpStorm-2024.2%2B-blueviolet) ![Java](https://img.shields.io/badge/Java-21-orange) ![License](https://img.shields.io/badge/license-MIT-green)
 
 **Live file search and filtering directly in the native PhpStorm Project tool window.**
 
@@ -34,29 +34,38 @@ Open the standard **Project** view in PhpStorm and enter a partial filename in t
 
 ## PhpStorm compatibility
 
-| IDE | Target | Status |
-| --- | --- | --- |
-| PhpStorm | 2026.1.4 (261.26222.71) | Initial user-reported success |
-| Other PhpStorm 2026.1 builds | 261.* | Declared range; not individually verified |
-| Other JetBrains IDEs / builds | — | Not verified or officially supported |
+The minimum supported target is PhpStorm 2024.2 (IntelliJ Platform build 242). The plugin is compiled against that SDK with Java 21 and has no fixed upper IDE build limit.
 
-The first release targets build family 261. The plugin integrates with implementation-level Project View APIs, so compatibility with future IDE releases is not assumed. See [validation and limitations](docs/VALIDATION.md).
+| PhpStorm family | CI verification target |
+| --- | --- |
+| 2024.2 | 2024.2 |
+| 2024.3 | 2024.3 |
+| 2025.1 | 2025.1 |
+| 2025.2 | 2025.2 |
+| 2025.3 | 2025.3 |
+| 2026.1 | 2026.1.4 |
+| 2026.2 | 2026.2 |
+| 2026.3 | 2026.3.0.1 |
+
+Every new public release must pass JetBrains Plugin Verifier against all targets above using the same installable ZIP. See the corresponding GitHub Actions run for actual results. The original single-version baseline had user-reported success in PhpStorm 2026.1.4; the expanded range is subject to CI verification. Binary verification is not a substitute for interactive UI testing.
+
+Newer IDE builds are not blocked by the descriptor, but compatibility with future platform changes is not guaranteed. Older builds and other JetBrains IDEs are outside the tested scope. See [validation and limitations](docs/VALIDATION.md).
 
 ## Building from source
 
 Use JDK 21 and Gradle 9.3.1. The official JetBrains SDK is resolved by the IntelliJ Platform Gradle plugin.
 
 ```sh
-gradle --no-daemon buildPlugin -PideVersion=2026.1.4
+gradle --no-daemon buildPlugin
 ```
 
-The installable ZIP is generated under `build/distributions/`. GitHub Actions also runs the standalone filter tests and builds the plugin; download the workflow artifact and extract its outer archive to obtain the installable ZIP.
+The installable ZIP is generated under `build/distributions/`. GitHub Actions also runs standalone filter tests, validates the packaged descriptor and verifies the same plugin ZIP against the compatibility matrix; download the workflow artifact and extract its outer archive to obtain the installable ZIP.
 
 See [development](docs/DEVELOPMENT.md) for test commands.
 
 ## Automated releases
 
-GitHub Actions runs the tests and builds an installable ZIP on pushes to `main`, pull requests, and manual runs. After a successful build on `main`, the workflow publishes a GitHub release and creates its version tag at the exact built commit. Published versions are never overwritten. Pull requests cannot publish releases.
+GitHub Actions runs the tests and builds an installable ZIP on pushes to `main`, pull requests, and manual runs. After a successful build and all compatibility checks on `main`, the workflow publishes a GitHub release and creates its version tag at the exact built commit. Published versions are never overwritten. Pull requests cannot publish releases.
 
 The release includes the installable plugin ZIP and `SHA256SUMS.txt`. Maintainers can publish the next version by updating the version in `build.gradle.kts`, `plugin.xml`, and the changelog, then merging or pushing to `main`. See [release process](docs/RELEASING.md) for details.
 
