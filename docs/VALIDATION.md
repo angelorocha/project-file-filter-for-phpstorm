@@ -36,3 +36,7 @@ Official references:
 - The search bar depends on the standard Project pane and available space in its Swing layout; it does not replace an occupied IDE header.
 - Project View implementation APIs may change across IDE releases. Only the original target has initial user-reported success.
 - Tree state restoration is best effort; all layout and project configurations have not been validated.
+
+## CI rate-limit incident
+
+A user-provided GitHub Actions screenshot shows a successful build and seven passing verification jobs. The remaining PhpStorm 2026.2 job failed during dependency resolution because Maven Central returned HTTP 429, before compatibility verification could complete. The release was blocked. The workflow now limits parallel verification to two jobs and retries dependency-resolution HTTP 429 failures twice. Maven Central excludes the `webide:PhpStorm` module; JetBrains repositories remain enabled. The full matrix, version and release gate are unchanged. These CI changes require a new remote run; local checks do not establish remote download success or UI compatibility.

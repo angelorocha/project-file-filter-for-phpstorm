@@ -9,7 +9,10 @@ group = "app.projectfilefilter"
 version = "1.0.0"
 
 repositories {
-    mavenCentral()
+    mavenCentral {
+        // PhpStorm installers are resolved from JetBrains, not Maven Central.
+        content { excludeModule("webide", "PhpStorm") }
+    }
     intellijPlatform { defaultRepositories() }
 }
 

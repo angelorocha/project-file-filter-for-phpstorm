@@ -33,7 +33,7 @@ jobs:
           javac -d build/filter-tests src/main/java/app/projectfilefilter/FilterSnapshot.java tests/FilterSnapshotTest.java
           java -cp build/filter-tests app.projectfilefilter.FilterSnapshotTest
       - name: Build plugin
-        run: gradle --no-daemon buildPlugin -PideVersion=2024.2
+        run: bash .github/scripts/retry-gradle.sh --no-daemon buildPlugin -PideVersion=2024.2
       - name: Package release assets
         id: package
         shell: bash
@@ -63,7 +63,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 2
       matrix:
         ide: ['2024.2', '2024.3', '2025.1', '2025.2', '2025.3', '2026.1.4', '2026.2', '2026.3.0.1']
     steps:
@@ -91,7 +91,8 @@ jobs:
           (cd release-assets && sha256sum -c SHA256SUMS.txt)
           archive="$PWD/release-assets/Project-File-Filter-$PLUGIN_VERSION.zip"
           python3 tests/validate_distribution.py "$archive" "$PLUGIN_VERSION"
-          gradle --no-daemon verifyPlugin -x buildPlugin \
+          rm -rf build/reports/pluginVerifier
+          bash .github/scripts/retry-gradle.sh --no-daemon verifyPlugin -x buildPlugin \
             "-PideVersion=$IDE_VERSION" "-PverificationArchive=$archive"
           # A skipped verifier must not count as a passing compatibility check.
           test -n "$(find build/reports/pluginVerifier -type f -print -quit)"

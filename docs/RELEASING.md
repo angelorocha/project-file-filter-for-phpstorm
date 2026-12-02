@@ -21,7 +21,7 @@ The **Build and Release** workflow runs on pushes to `main`, pull requests targe
 1. Standalone filter tests run before compilation.
 2. Gradle builds the plugin against the minimum SDK, PhpStorm 2024.2.
 3. The Gradle and manifest versions are compared. The effective descriptor inside the distribution is checked for the correct version, minimum build 242 and absence of an upper bound. The ZIP and SHA-256 checksum are uploaded as an artifact.
-4. Eight parallelizable verification jobs download the same artifact, verify its checksum and run JetBrains Plugin Verifier against their assigned PhpStorm version. All must pass before the release job can start. Reports are uploaded per target.
+4. Eight parallelizable verification jobs download the same artifact, verify its checksum and run JetBrains Plugin Verifier against their assigned PhpStorm version. All must pass before the release job can start. Reports are uploaded per target. At most two verification jobs run simultaneously. Dependency-resolution failures with HTTP 429 are retried up to twice (30 and 60 seconds); other failures are not retried. PhpStorm installer coordinates are excluded from Maven Central lookup.
 5. The release job checks for an existing release and tag. If a published release exists, it skips publication without changing any assets. If an orphan tag or draft exists, it stops rather than overwriting it.
 6. GitHub CLI creates a release and its tag at the exact commit that passed the build, attaches the ZIP and checksum, and generates release notes. The release is published, not left as a draft.
 
