@@ -1,0 +1,106 @@
+name: Build and Release
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+      - name: Run filter tests
+        run: |
+          mkdir -p build/filter-tests
+          javac -d build/filter-tests src/main/java/app/projectfilefilter/FilterSnapshot.java tests/FilterSnapshotTest.java
+          java -cp build/filter-tests app.projectfilefilter.FilterSnapshotTest
+      - name: Build plugin
+        run: gradle --no-daemon buildPlugin -PideVersion=2026.1.4
+      - name: Package release assets
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' build.gradle.kts)
+          manifest_version=$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("src/main/resources/META-INF/plugin.xml").getroot().findtext("version"))')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$version" == "$manifest_version" ]]
+          shopt -s nullglob
+          files=(build/distributions/*.zip)
+          [[ ${#files[@]} -eq 1 ]]
+          mkdir -p release-assets
+          cp "${files[0]}" "release-assets/Project-File-Filter-$version.zip"
+          (cd release-assets && sha256sum "Project-File-Filter-$version.zip" > SHA256SUMS.txt)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Project-File-Filter-${{ steps.package.outputs.version }}
+          path: release-assets/
+          if-no-files-found: error
+
+  release:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-${{ needs.build.outputs.version }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Project-File-Filter-${{ needs.build.outputs.version }}
+          path: release-assets
+      - name: Publish version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_VERSION: ${{ needs.build.outputs.version }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          tag="v$RELEASE_VERSION"
+          # Never replace a published version or an existing tag.
+          if existing=$(gh release view "$tag" --json isDraft --jq '.isDraft'); then
+            if [[ "$existing" == false ]]; then
+              echo "Release $tag already exists; skipping publication."
+              echo "Release $tag already exists; skipping publication." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "A draft release for $tag already exists. Review it before retrying." >&2
+            exit 1
+          fi
+          # Check the remote tag independently. Any API error aborts publication.
+          tags=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$tag" <<< "$tags"; then
+            echo "Tag $tag already exists without a published release. Review it before retrying." >&2
+            exit 1
+          fi
+          (cd release-assets && sha256sum -c SHA256SUMS.txt)
+          # gh creates the missing tag at the exact commit that passed the build.
+          gh release create "$tag" \
+            "release-assets/Project-File-Filter-$RELEASE_VERSION.zip" \
+            release-assets/SHA256SUMS.txt \
+            --target "$RELEASE_SHA" --generate-notes \
+            --title "Project File Filter for PhpStorm $RELEASE_VERSION"
+          echo "Published $tag from $RELEASE_SHA." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,19 @@
+<idea-plugin>
+    <id>app.projectfilefilter</id>
+    <name>Project File Filter</name>
+    <version>1.0.0</version>
+    <vendor>Project File Filter</vendor>
+    <idea-version since-build="261" until-build="261.*"/>
+    <description><![CDATA[
+        <p>Live filename filtering directly inside the native Project tool window.</p>
+        <p>Type a partial filename to hide unrelated files and directories. Clear the filter with Escape or the clear button.</p>
+        <p>All processing takes place locally.</p>
+    ]]></description>
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.lang</depends>
+    <extensions defaultExtensionNs="com.intellij">
+        <projectService serviceImplementation="app.projectfilefilter.ProjectFilterService"/>
+        <postStartupActivity implementation="app.projectfilefilter.ProjectFilterStartup"/>
+        <treeStructureProvider implementation="app.projectfilefilter.ProjectFilterProvider" order="first"/>
+    </extensions>
+</idea-plugin>

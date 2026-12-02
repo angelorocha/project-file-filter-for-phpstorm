@@ -1,0 +1,21 @@
+# Gradle / IntelliJ
+.gradle/
+.intellijPlatform/
+.idea/
+*.iml
+out/
+build/
+dist/
+
+# Local files and secrets
+.env
+.env.*
+local.properties
+*.jks
+*.keystore
+*.log
+*.zip
+.DS_Store
+Thumbs.db
+
+release-assets/
